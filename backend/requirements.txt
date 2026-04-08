@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+python-multipart
+opencv-python-headless
+tensorflow
+numpy
+pydantic
+python-dotenv
+requests
+pymongo
