@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { analyzeLeaf } from './api'
-import type { AnalysisResponse } from './types'
+import { analyzeLeaf, checkConnectivity } from './api'
+import type { AnalysisResponse, ConnectivityResponse } from './types'
 
 function App() {
   const [image, setImage] = useState<File | null>(null)
@@ -8,8 +8,10 @@ function App() {
   const [lon, setLon] = useState('')
   const [loading, setLoading] = useState(false)
   const [gpsLoading, setGpsLoading] = useState(false)
+  const [connectivityLoading, setConnectivityLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<AnalysisResponse | null>(null)
+  const [connectivity, setConnectivity] = useState<ConnectivityResponse | null>(null)
 
   const previewUrl = useMemo(() => (image ? URL.createObjectURL(image) : ''), [image])
 
@@ -66,6 +68,19 @@ function App() {
     )
   }
 
+  const onCheckConnectivity = async () => {
+    setConnectivityLoading(true)
+    setError(null)
+    try {
+      const data = await checkConnectivity()
+      setConnectivity(data)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Connectivity check failed')
+    } finally {
+      setConnectivityLoading(false)
+    }
+  }
+
   return (
     <main className="container">
       <h1>Sankalp Leaf Intelligence Dashboard</h1>
@@ -90,8 +105,11 @@ function App() {
           <button type="button" onClick={onUseGps} disabled={gpsLoading || loading}>
             {gpsLoading ? 'Getting GPS…' : 'Use GPS'}
           </button>
+          <button type="button" onClick={onCheckConnectivity} disabled={connectivityLoading || loading}>
+            {connectivityLoading ? 'Checking…' : 'Check connectivity'}
+          </button>
           <span style={{ color: '#9dc1b5', fontSize: 14 }}>
-            Fills latitude/longitude from your device.
+            Use GPS to fill coordinates, connectivity to verify all APIs.
           </span>
         </div>
         <button disabled={loading}>{loading ? 'Analyzing...' : 'Analyze leaf'}</button>
@@ -105,6 +123,22 @@ function App() {
       )}
 
       {error && <p className="error">{error}</p>}
+
+      {connectivity && (
+        <section className="card">
+          <h2>Integration connectivity status</h2>
+          <p><strong>Backend:</strong> {connectivity.backend.live ? 'Live' : 'Down'} ({connectivity.backend.mode}) - {connectivity.backend.detail}</p>
+          <p><strong>Weather API:</strong> {connectivity.integrations.weather.live ? 'Live' : 'Fallback'} ({connectivity.integrations.weather.mode}) - {connectivity.integrations.weather.detail}</p>
+          <p><strong>SerpAPI:</strong> {connectivity.integrations.serpapi.live ? 'Live' : 'Fallback'} ({connectivity.integrations.serpapi.mode}) - {connectivity.integrations.serpapi.detail}</p>
+          <p><strong>Geocoding API:</strong> {connectivity.integrations.geocoding.live ? 'Live' : 'Fallback'} ({connectivity.integrations.geocoding.mode}) - {connectivity.integrations.geocoding.detail}</p>
+          <p><strong>LLM Reasoning:</strong> {connectivity.integrations.llm_reasoning.live ? 'Live' : 'Fallback'} ({connectivity.integrations.llm_reasoning.mode}) - {connectivity.integrations.llm_reasoning.detail}</p>
+          <p><strong>Shadowfax:</strong> {connectivity.integrations.shadowfax.live ? 'Live' : 'Fallback'} ({connectivity.integrations.shadowfax.mode}) - {connectivity.integrations.shadowfax.detail}</p>
+          <p><strong>Database:</strong> {connectivity.integrations.database.live ? 'Live' : 'Fallback'} ({connectivity.integrations.database.mode}) - {connectivity.integrations.database.detail}</p>
+          {Object.keys(connectivity.external_checks).length > 0 && (
+            <p><strong>External reachability:</strong> {Object.entries(connectivity.external_checks).map(([k, v]) => `${k}: ${v}`).join(' | ')}</p>
+          )}
+        </section>
+      )}
 
       {result && (
         <section className="results">
@@ -142,8 +176,11 @@ function App() {
           <article className="card">
             <h2>Delivery workflow</h2>
             <p><strong>Delivery triggered:</strong> {result.delivery_triggered ? 'Yes' : 'No'}</p>
+            <p><strong>Delivery provider:</strong> {result.delivery_provider}</p>
+            <p><strong>Geocoding source:</strong> {result.geocoding_source}</p>
             <p><strong>Delivery ETA:</strong> {result.delivery_eta_hours.toFixed(1)} hours</p>
             <p><strong>Delivery mode:</strong> {result.delivery_mode ?? 'Not triggered'}</p>
+            <p><strong>Destination pincode:</strong> {result.destination_pincode ?? 'Not resolved'}</p>
             <p><strong>Order status:</strong> {result.order_status ?? 'Not triggered'}</p>
             <p><strong>Order ID:</strong> {result.order_id ?? 'Not triggered'}</p>
             <p><strong>Route distance:</strong> {result.route_distance_km ? `${result.route_distance_km.toFixed(1)} km` : 'Not computed'}</p>
@@ -161,9 +198,23 @@ function App() {
                 <p><strong>Supplier:</strong> {result.supplier.name}</p>
                 <p><strong>Price:</strong> INR {result.supplier.unit_price_inr.toFixed(0)} / unit</p>
                 <p><strong>Distance:</strong> {result.supplier.distance_km.toFixed(1)} km</p>
+                <p><strong>Why this supplier:</strong> {result.supplier_reasoning?.trim() ? result.supplier_reasoning : 'Reasoning unavailable.'}</p>
               </>
             )}
             {result.fallback_note && <p><strong>Note:</strong> {result.fallback_note}</p>}
+          </article>
+
+          <article className="card">
+            <h2>Marketplace + AI supplier reasoning</h2>
+            <p><strong>LLM provider:</strong> {result.reasoning_provider}</p>
+            <p><strong>Marketplace source:</strong> {result.marketplace_source}</p>
+            <p><strong>Decision:</strong> {result.supplier_reasoning}</p>
+            {result.marketplace_offers.length === 0 && <p>No offers available.</p>}
+            {result.marketplace_offers.map((offer, idx) => (
+              <p key={`${offer.seller}-${idx}`}>
+                <strong>{offer.seller}:</strong> {offer.title} - INR {(offer.price_inr + offer.shipping_inr).toFixed(0)} ({offer.location_hint || 'location n/a'})
+              </p>
+            ))}
           </article>
         </section>
       )}

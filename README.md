@@ -31,6 +31,7 @@ This web app follows your architecture:
 cd backend
 python3 -m venv .venv
 source .venv/bin/activate
+cp .env.example .env
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
@@ -56,12 +57,17 @@ npm run dev
 
 Frontend runs at `http://localhost:5173` and proxies `/api` to backend.
 
-## Optional: OpenWeatherMap
+## Environment Keys
 
-Edit `backend/.env.example`:
+Edit `backend/.env`:
 - `OPENWEATHER_API_KEY=<your_key>`
+- `SERPAPI_API_KEY=<your_key>`
+- `GOOGLE_GEOCODING_API_KEY=<your_key>`
+- `ANTHROPIC_API_KEY=<your_key>` (or `OPENAI_API_KEY`)
+- `SHADOWFAX_API_BASE_URL=<your_base_url>`
+- `SHADOWFAX_API_KEY=<your_key>`
 
-If API key is missing, backend uses simulated weather values automatically.
+If any API key is missing/unavailable, backend gracefully falls back to mock mode.
 
 ## Docker Run
 
@@ -83,3 +89,7 @@ docker compose up --build
 - Urgency section: urgency level, score, spread rate, monitoring instructions
 - Cure/Treatment section: treatment plan, products, treatment window
 - Delivery workflow section: triggered flag, mode, order status/id, route, ETA
+- Marketplace + AI reasoning section:
+  - SerpAPI Google Shopping offers
+  - AI supplier reasoning (cost + proximity) using Claude API when configured
+  - GPS to pincode conversion for delivery handoff

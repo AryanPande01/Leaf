@@ -1,0 +1,22 @@
+for Obj 3: Use SerpAPI (Google Shopping) as your marketplace search layer. You query it with the fertilizer name + location, get back prices from multiple sellers, then feed all results into Claude/GPT-4o to reason which is cheapest + why + nearest to the farm GPS. This works today, no B2B partnership required.
+The LLM reasoning prompt would look like:
+Disease detected: Tomato Late Blight
+Recommended cure: Mancozeb 75% WP fungicide
+Farm GPS: 251.1458° N, 794.0882° E
+Suppliers found: [list from SerpAPI]
+→ Which supplier is best in terms of cost + delivery proximity? Explain why.
+
+For Obj 4 — Delivery to exact GPS
+OptionRural coverageGPS deliveryPublic APIVerdictShiprocketPan-India, pincode-basedNo exact GPS — pincode onlyYes, well documentedGood but limited to pincode, not field-level GPSShadowfax2,500+ cities, 15,000+ pincodes, 2M+ deliveries/day StartupTalkyPincode-basedYes, B2B APIBetter rural coverage than ShiprocketPorterTier 1/2 cities, intracityGPS-based pickup/dropYesUrban only — bad for farmsDunzoMetro cities onlyGPS-basedYesUseless for rural farms
+
+The GPS problem: Every Indian logistics API routes by pincode, not raw GPS coordinates. None of them do field-level GPS delivery natively. The practical solution is: convert farm GPS → nearest pincode using Google Maps Geocoding API, then pass that pincode to Shiprocket/Shadowfax.
+
+for Obj 4: Use Shadowfax for delivery (better rural reach than Shiprocket) + Google Maps Geocoding API to convert farm GPS → pincode → feed into Shadowfax order API.
+
+so in simple words : Disease label (MobileNetV2)
+→ cure lookup
+→ SerpAPI Google Shopping (find fertilizer prices near farm)
+→ Claude API (reason best option: cost + proximity)
+→ Place order with seller
+→ Google Maps Geocoding (GPS → pincode)
+→ Shadowfax API (deliver to that pincode)

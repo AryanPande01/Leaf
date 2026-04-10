@@ -16,6 +16,16 @@ class Supplier(BaseModel):
     eta_hours: float
 
 
+class MarketplaceOffer(BaseModel):
+    seller: str
+    title: str
+    price_inr: float
+    shipping_inr: float
+    source: str
+    location_hint: str
+    link: str
+
+
 class AnalysisResponse(BaseModel):
     disease_class: str
     confidence: float
@@ -31,6 +41,10 @@ class AnalysisResponse(BaseModel):
     estimated_time_to_loss_hours: int
     weather: WeatherSnapshot
     supplier: Supplier | None
+    marketplace_offers: list[MarketplaceOffer]
+    marketplace_source: str
+    supplier_reasoning: str
+    reasoning_provider: str
     stock_available: bool
     delivery_eta_hours: float
     spread_rate_per_day: float
@@ -39,6 +53,9 @@ class AnalysisResponse(BaseModel):
     route_distance_km: float | None = None
     delivery_mode: str | None = None
     delivery_triggered: bool
+    geocoding_source: str
+    destination_pincode: str | None = None
     order_status: str | None = None
+    delivery_provider: str
     order_id: str | None = None
     fallback_note: str | None = None

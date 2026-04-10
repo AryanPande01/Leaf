@@ -13,6 +13,16 @@ export type Supplier = {
   eta_hours: number
 }
 
+export type MarketplaceOffer = {
+  seller: string
+  title: string
+  price_inr: number
+  shipping_inr: number
+  source: string
+  location_hint: string
+  link: string
+}
+
 export type AnalysisResponse = {
   disease_class: string
   confidence: number
@@ -28,6 +38,10 @@ export type AnalysisResponse = {
   estimated_time_to_loss_hours: number
   weather: WeatherSnapshot
   supplier: Supplier | null
+  marketplace_offers: MarketplaceOffer[]
+  marketplace_source: string
+  supplier_reasoning: string
+  reasoning_provider: string
   stock_available: boolean
   delivery_eta_hours: number
   spread_rate_per_day: number
@@ -36,7 +50,29 @@ export type AnalysisResponse = {
   route_distance_km: number | null
   delivery_mode: string | null
   delivery_triggered: boolean
+  geocoding_source: string
+  destination_pincode: string | null
   order_status: string | null
+  delivery_provider: string
   order_id: string | null
   fallback_note: string | null
+}
+
+export type ConnectivityStatusItem = {
+  live: boolean
+  mode: string
+  detail: string
+}
+
+export type ConnectivityResponse = {
+  backend: ConnectivityStatusItem
+  integrations: {
+    weather: ConnectivityStatusItem
+    serpapi: ConnectivityStatusItem
+    geocoding: ConnectivityStatusItem
+    llm_reasoning: ConnectivityStatusItem
+    shadowfax: ConnectivityStatusItem
+    database: ConnectivityStatusItem
+  }
+  external_checks: Record<string, string>
 }
